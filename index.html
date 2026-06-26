@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日本打工工资计算器 | 润德出品</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh; padding: 20px;
+}
+.container { max-width: 500px; margin: 0 auto; }
+.header { text-align: center; color: white; padding: 30px 0 20px; }
+.header h1 { font-size: 24px; margin-bottom: 8px; }
+.header p { font-size: 14px; opacity: 0.85; }
+.card {
+  background: white; border-radius: 16px; padding: 24px;
+  margin-bottom: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+}
+.card h2 {
+  font-size: 16px; color: #333; margin-bottom: 16px;
+  padding-bottom: 8px; border-bottom: 2px solid #667eea;
+}
+.form-group { margin-bottom: 16px; }
+.form-group label {
+  display: block; font-size: 13px; color: #666; margin-bottom: 6px; font-weight: 500;
+}
+.form-group select, .form-group input {
+  width: 100%; padding: 12px; border: 1.5px solid #e0e0e0;
+  border-radius: 10px; font-size: 15px; transition: border-color 0.2s;
+  background: #fafafa;
+}
+.form-group select:focus, .form-group input:focus {
+  outline: none; border-color: #667eea; background: white;
+}
+.form-group input:invalid, .form-group input.locked { background: #fff3f3; }
+.form-hint {
+  font-size: 11px; color: #999; margin-top: 4px;
+}
+.form-hint.warn { color: #e67e22; }
+.result-card {
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  border-radius: 16px; padding: 24px;
+}
+.result-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,0.06);
+}
+.result-row:last-child { border-bottom: none; }
+.result-label { font-size: 14px; color: #555; }
+.result-value { font-size: 16px; font-weight: 700; color: #333; }
+.result-value.big { font-size: 22px; color: #667eea; }
+.result-value.green { color: #27ae60; }
+.result-value.red { color: #e74c3c; }
+.result-value.negative { color: #e74c3c; font-weight: 900; }
+.warning-box {
+  background: #fff3cd; border: 1px solid #ffc107; border-radius: 8px;
+  padding: 10px 14px; margin-top: 12px; font-size: 13px; color: #856404;
+}
+.detail-toggle {
+  text-align: center; color: #667eea; font-size: 13px;
+  padding: 8px; cursor: pointer; user-select: none;
+}
+.detail-table { display: none; margin-top: 12px; }
+.detail-table.show { display: block; }
+.detail-table table { width: 100%; font-size: 13px; border-collapse: collapse; }
+.detail-table td { padding: 6px 8px; border-bottom: 1px solid #eee; }
+.detail-table td:last-child { text-align: right; font-weight: 500; }
+.footer {
+  text-align: center; color: rgba(255,255,255,0.7); font-size: 12px;
+  padding: 20px 0;
+}
+.footer a { color: white; }
+.visa-badge {
+  display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px;
+  margin-left: 6px; font-weight: 500;
+}
+.visa-badge.ginou { background: #e8f5e9; color: #2e7d32; }
+.visa-badge.tokutei { background: #e3f2fd; color: #1565c0; }
+.visa-badge.jinbun { background: #f3e5f5; color: #7b1fa2; }
+.visa-badge.ryugaku { background: #fff3e0; color: #e65100; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="header">
+  <h1>🇯🇵 日本打工工资计算器</h1>
+  <p>选签证 → 选行业 → 选地区，30秒算清到手多少钱</p>
+</div>
+
+<div class="card">
+  <h2>📋 第1步：选签证类型</h2>
+
+  <div class="form-group">
+    <label>你去日本拿什么签证？</label>
+    <select id="visaType" onchange="onVisaChange()">
+      <option value="ginou">技能实习（研修生）— 工厂/农场/建筑</option>
+      <option value="tokutei">特定技能 — 通过技能考试，16个行业（2024年扩至16分野）</option>
+      <option value="jinbun">技术·人文·国际业务（工签）— 大学毕业/有经验</option>
+      <option value="ryugaku">留学 — 半工半读，每周≤28小时</option>
+    </select>
+    <div class="form-hint" id="visaHint">研修生在工厂/农场/建筑等一线岗位，拿当地最低时薪，靠加班攒钱</div>
+  </div>
+
+  <div id="industrySection">
+    <h2 style="margin-top: 8px;">📋 第2步：选行业</h2>
+    <div class="form-group">
+      <label id="industryLabel">行业类型</label>
+      <select id="industry" onchange="onIndustryChange()"></select>
+      <div class="form-hint" id="industryHint"></div>
+    </div>
+  </div>
+
+  <h2 style="margin-top: 8px;">📋 第3步：工作地区与条件</h2>
+
+  <div class="form-group">
+    <label>工作地区（都道府县）</label>
+    <select id="prefecture" onchange="calculate()">
+      <option value="1226">东京 — 最低时薪 1,226円</option>
+      <option value="1225">神奈川 — 最低时薪 1,225円</option>
+      <option value="1177" selected>大阪 — 最低时薪 1,177円</option>
+      <option value="1141">埼玉 — 最低时薪 1,141円</option>
+      <option value="1140">爱知 — 最低时薪 1,140円</option>
+      <option value="1140_2">千叶 — 最低时薪 1,140円</option>
+      <option value="1122">京都 — 最低时薪 1,122円</option>
+      <option value="1116">兵库 — 最低时薪 1,116円</option>
+      <option value="1097">静冈 — 最低时薪 1,097円</option>
+      <option value="1087">三重 — 最低时薪 1,087円</option>
+      <option value="1085">广岛 — 最低时薪 1,085円</option>
+      <option value="1080">滋贺 — 最低时薪 1,080円</option>
+      <option value="1075">北海道 — 最低时薪 1,075円</option>
+      <option value="1074">茨城 — 最低时薪 1,074円</option>
+      <option value="1065">岐阜 — 最低时薪 1,065円</option>
+      <option value="1057">福冈 — 最低时薪 1,057円</option>
+      <option value="1034">熊本 — 最低时薪 1,034円</option>
+      <option value="1033">福岛 — 最低时薪 1,033円</option>
+      <option value="1033_2">爱媛 — 最低时薪 1,033円</option>
+      <option value="1023">冲绳 — 最低时薪 1,023円</option>
+    </select>
+    <div class="form-hint">数据来源：厚生劳动省令和7年度（2025）最低賃金答申</div>
+  </div>
+
+  <div id="salarySection">
+    <div class="form-group">
+      <label id="workDaysLabel">每月出勤天数</label>
+      <input type="number" id="workDays" value="22" min="10" max="31" onchange="calculate()">
+    </div>
+    <div class="form-group">
+      <label id="workHoursLabel">每天工作时间（小时）</label>
+      <input type="number" id="workHours" value="8" min="1" max="16" step="0.5" onchange="onHoursChange()">
+      <div class="form-hint" id="hoursHint"></div>
+    </div>
+    <div class="form-group" id="overtimeGroup">
+      <label>每月加班时间（小时）</label>
+      <input type="number" id="overtime" value="30" min="0" max="100" onchange="calculate()">
+      <div class="form-hint">法定加班费 = 时薪 × 1.25；深夜加班（22:00-5:00）= 时薪 × 1.5</div>
+    </div>
+  </div>
+
+  <div id="monthlySalarySection" style="display:none;">
+    <div class="form-group">
+      <label>月基本给（日元）</label>
+      <input type="number" id="monthlyBase" value="220000" min="150000" max="600000" step="10000" onchange="calculate()">
+      <div class="form-hint">工签多为月薪制。含不含"みなし残業"看契约，不含则另算加班</div>
+    </div>
+    <div class="form-group">
+      <label>每月加班时间（小时，可选）</label>
+      <input type="number" id="overtimeJinbun" value="20" min="0" max="80" onchange="calculate()">
+      <div class="form-hint">工签加班费按 (月基本给 ÷ 月均所定劳动时间) × 1.25 计算</div>
+    </div>
+    <div class="form-group">
+      <label>通勤补贴 + 住房补贴（月额·日元，可选）</label>
+      <input type="number" id="allowances" value="20000" min="0" max="100000" step="1000" onchange="calculate()">
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>住宿水电（月额·日元）</label>
+    <input type="number" id="rent" value="23000" min="0" max="120000" step="1000" onchange="calculate()">
+    <div class="form-hint" id="rentHint">研修生通常住会社宿舍2-3万；工签自己租房5-10万</div>
+  </div>
+</div>
+
+<div class="result-card" id="result">
+  <div class="result-row">
+    <span class="result-label" id="grossLabel">💰 税前月收入</span>
+    <span class="result-value big" id="grossIncome">—</span>
+  </div>
+  <div class="result-row">
+    <span class="result-label">📉 社保·年金·税费</span>
+    <span class="result-value red" id="deductions">—</span>
+  </div>
+  <div class="result-row">
+    <span class="result-label">🏠 住宿水电</span>
+    <span class="result-value red" id="rentDisplay">—</span>
+  </div>
+  <div class="result-row" style="border-top: 2px solid rgba(0,0,0,0.1);">
+    <span class="result-label">💵 <strong>到手工资（月）</strong></span>
+    <span class="result-value big green" id="netIncome">—</span>
+  </div>
+
+  <div class="detail-toggle" onclick="toggleDetail()">
+    ▼ 查看扣除明细
+  </div>
+  <div class="detail-table" id="detailTable">
+    <table>
+      <tr><td>健康保险</td><td id="d_health">—</td></tr>
+      <tr><td>厚生年金（离境可退）</td><td id="d_pension">—</td></tr>
+      <tr><td>雇佣保险</td><td id="d_employ">—</td></tr>
+      <tr><td>所得税·住民税</td><td id="d_tax">—</td></tr>
+      <tr style="border-top:1px solid #ddd;"><td><strong>扣除合计</strong></td><td id="d_total">—</td></tr>
+    </table>
+  </div>
+
+  <div id="pensionNote" style="background: #e8f5e9; border-radius: 8px; padding: 10px 14px; margin-top: 12px; font-size: 13px; color: #2e7d32; display:none;">
+    💡 <strong>厚生年金提醒</strong>：离境时可申请退还，最多退3年份。以上面计算，三年约可退 <span id="pensionRefund" style="font-weight:700;">—</span>（人民币）。
+  </div>
+
+  <div style="margin-top: 16px; background: white; border-radius: 10px; padding: 16px;">
+    <div class="result-row">
+      <span class="result-label">🍚 每月生活费估算</span>
+      <span class="result-value red" id="livingCost">—</span>
+    </div>
+    <div class="result-row">
+      <span class="result-label">🏦 <strong>每月能攒</strong></span>
+      <span class="result-value big green" id="savings">—</span>
+    </div>
+    <div class="result-row">
+      <span class="result-label">📅 一年能攒（人民币）</span>
+      <span class="result-value big" id="yearlyCNY">—</span>
+    </div>
+    <div class="result-row">
+      <span class="result-label">🗓️ 三年能攒（人民币）</span>
+      <span class="result-value big" style="color:#8e44ad;" id="threeYearCNY">—</span>
+    </div>
+  </div>
+
+  <div id="deficitWarning" class="warning-box" style="display:none;">
+    ⚠️ <strong>注意</strong>：你目前在日本的收入不够覆盖支出。半工半读需要精打细算——建议选房租便宜的地区、多排深夜班（时薪1.5倍）、或假期合法双倍工时。
+  </div>
+</div>
+
+<div class="footer">
+  数据来源：厚生劳动省令和7年度最低賃金答申 ｜ 汇率参考：1日元≈0.044元<br>
+  仅供参考，实际以雇主契约和当地劳动局公示为准<br>
+  润德出品 — 用AI把10年行业经验变成工具
+</div>
+
+</div>
+
+<script>
+// ===== 数据结构 =====
+var RATE = 0.044; // JPY to CNY
+
+var prefectureNames = {
+  '1226':'东京','1225':'神奈川','1177':'大阪','1141':'埼玉','1140':'爱知',
+  '1140_2':'千叶','1122':'京都','1116':'兵库','1097':'静冈','1087':'三重',
+  '1085':'广岛','1080':'滋贺','1075':'北海道','1074':'茨城','1065':'岐阜',
+  '1057':'福冈','1034':'熊本','1033':'福岛','1033_2':'爱媛','1023':'冲绳'
+};
+
+// 各签证+行业的时薪溢价（基于最低时薪的加价）
+// 技能实习：接近最低时薪，行业间差异小
+var ginouPremium = {
+  'agri':       { label:'农业',      premium: 0,  hint:'农村地区，时薪=当地最低，包吃住常见' },
+  'food':       { label:'食品制造',  premium: 20, hint:'水产/便当/面包厂，时薪略高于最低' },
+  'factory':    { label:'机械·金属加工', premium: 50, hint:'工厂类，加班多，时薪比最低高50-80円' },
+  'construct':  { label:'建筑·土木', premium: 80, hint:'体力活，时薪略高，受天气影响出勤' },
+  'textile':    { label:'纺织·缝纫', premium: 0,  hint:'女工为主，时薪=最低，活儿稳' },
+  'weld':       { label:'焊接·涂装', premium: 100, hint:'技术工种，时薪最高，但要求经验' }
+};
+
+// 特定技能：16分野（2024年3月追加4分野，2026年予定さらに3分野）
+// 出典：出入国在留管理庁 令和6年度公表資料
+var tokuteiPremium = {
+  // == 旧12分野 ==
+  'kaigo':      { label:'① 介护（养老护理）', premium: 200, hint:'最热门分野，特定技能在留者4.5万人。国家资格补贴，时薪+200-300' },
+  'clean':      { label:'② 大楼清扫',         premium: 50,  hint:'写字楼/商场/医院清扫，夜间班有深夜补贴。在留6,248人' },
+  'mfg':        { label:'③ 工业制品制造业',   premium: 150, hint:'机械金属/电子/表面处理等10业务。大分野，在留4.5万人' },
+  'construct':  { label:'④ 建设',            premium: 250, hint:'土木/建筑/设备3业务。时薪溢价明显，在留3.9万人' },
+  'ship':       { label:'⑤ 造船·舶用工业',   premium: 300, hint:'重工业，技术门槛高，时薪最高档。在留9,809人' },
+  'car_repair': { label:'⑥ 汽车整备',         premium: 180, hint:'日常/定期点检整备。需一定经验，在留3,123人' },
+  'aviation':   { label:'⑦ 航空（地勤/整备）', premium: 250, hint:'空港地勤/飞机维护，日语N3+。在留1,496人' },
+  'hotel':      { label:'⑧ 宿泊（酒店）',     premium: 80,  hint:'前台/接客/企划。在留少仅717人，但需求稳定' },
+  'agri':       { label:'⑨ 农业',            premium: 50,  hint:'耕种+畜产。季节性强，忙季加班极多。在留2.9万人' },
+  'fishery':    { label:'⑩ 渔业',            premium: 100, hint:'渔捞+养殖。体力活但包吃住常见。在留3,514人' },
+  'food_mfg':   { label:'⑪ 饮食料品制造业',   premium: 100, hint:'食品/饮料工厂。在留最多7.4万人，工厂类最热' },
+  'food_svc':   { label:'⑫ 外食（餐饮）',     premium: 50,  hint:'餐厅/居酒屋/快餐。在留2.9万人，城市机会多' },
+
+  // == 2024年3月追加 4分野（特定技能1号のみ、2号非対応）==
+  'transport':  { label:'⑬ 汽车运送业 🆕',    premium: 250, hint:'2024年新增。卡车/出租车/巴士司机。日语N3+，需日本驾照' },
+  'railway':    { label:'⑭ 铁路 🆕',          premium: 220, hint:'2024年新增。轨道/电气/车辆维护+站务/车掌/司机。N3+。仅3人在留' },
+  'forestry':   { label:'⑮ 林业 🆕',          premium: 80,  hint:'2024年新增。育林/采伐。2025年始技能考试，目前0人在留' },
+  'wood':       { label:'⑯ 木材产业 🆕',       premium: 100, hint:'2024年新增。制材/合板加工。2024年12月初回考试，合格率100%' }
+};
+
+// 技術・人文知識・国際業務（工签）：月薪制，按行业给默认月薪区间
+var jinbunSalary = {
+  'it':         { label:'IT·软件开发',    base: 280000, hint:'月薪25-40万，日语好+技术好薪资更高' },
+  'trade':      { label:'国际贸易·营业',  base: 250000, hint:'月薪22-35万，提成制居多' },
+  'trans':      { label:'翻译·口译',      base: 240000, hint:'月薪22-30万，中日英三语更吃香' },
+  'design':     { label:'设计（机械/建筑）', base: 260000, hint:'月薪23-35万，CAD/BIM技能加分' },
+  'hr':         { label:'人事·总务',      base: 230000, hint:'月薪20-28万，较稳定但涨幅有限' },
+  'edu':        { label:'教育·国际交流',  base: 220000, hint:'月薪20-27万，语言学校/大学事务' },
+  'finance':    { label:'金融·会计',      base: 270000, hint:'月薪25-40万，需日本簿记资格' },
+  'engineer':   { label:'机械·电气工程师', base: 260000, hint:'月薪23-38万，制造业技术岗' }
+};
+
+// 留学打工工种
+var ryugakuJobs = {
+  'conveni':    { label:'便利店',        premium: 0,  hint:'最常见打工，深夜班多，时薪1.5倍' },
+  'restaurant': { label:'餐厅·居酒屋',   premium: 20, hint:'有まかない（包饭），省一笔伙食费' },
+  'factory_n':  { label:'工厂夜班',      premium: 50, hint:'深夜时段多，实际时薪高但辛苦' },
+  'retail':     { label:'药妆店·超市',   premium: 0,  hint:'环境好，但排班不稳定' },
+  'teacher':    { label:'中文家教/翻译',  premium: 200, hint:'时薪最高但机会少，需日语流利' },
+  'hotel_r':    { label:'酒店清扫',      premium: 30, hint:'早班多，适合上午上课下午打工' }
+};
+
+var currentVisa = 'ginou';
+
+// ===== 签证切换 =====
+function onVisaChange() {
+  currentVisa = document.getElementById('visaType').value;
+  var indSection = document.getElementById('industrySection');
+  var salarySection = document.getElementById('salarySection');
+  var monthlySection = document.getElementById('monthlySalarySection');
+  var overtimeG = document.getElementById('overtimeGroup');
+  var hint = document.getElementById('visaHint');
+  var indLabel = document.getElementById('industryLabel');
+  var indHint = document.getElementById('industryHint');
+  var rentHint = document.getElementById('rentHint');
+  var workDaysLbl = document.getElementById('workDaysLabel');
+  var workHoursLbl = document.getElementById('workHoursLabel');
+
+  // Reset display
+  salarySection.style.display = 'block';
+  monthlySection.style.display = 'none';
+  overtimeG.style.display = 'block';
+  document.getElementById('hoursHint').textContent = '';
+
+  var industries;
+  if (currentVisa === 'ginou') {
+    industries = ginouPremium;
+    hint.textContent = '研修生拿当地最低时薪 + 少量行业加价，主要靠加班攒钱。月出勤22天×8小时+加班30-60h是常态';
+    indLabel.textContent = '研修工种';
+    rentHint.textContent = '研修生通常住会社宿舍2-3万日元/月，部分包水电';
+    workDaysLbl.textContent = '每月出勤天数（通常21-22天）';
+    workHoursLbl.textContent = '每天工作时间（法定8小时）';
+    document.getElementById('workDays').value = '22';
+    document.getElementById('workHours').value = '8';
+    document.getElementById('overtime').value = '30';
+    document.getElementById('rent').value = '23000';
+  } else if (currentVisa === 'tokutei') {
+    industries = tokuteiPremium;
+    hint.textContent = '特定技能16分野（2024年新增汽车运送/铁路/林业/木材4分野）。通过行业考试后时薪比研修生高100-300円';
+    indLabel.textContent = '特定技能行业（16分野）';
+    rentHint.textContent = '特定技能自己租房约3-5万日元/月，部分会社提供宿舍';
+    workDaysLbl.textContent = '每月出勤天数（通常21-22天）';
+    workHoursLbl.textContent = '每天工作时间（法定8小时）';
+    document.getElementById('workDays').value = '22';
+    document.getElementById('workHours').value = '8';
+    document.getElementById('overtime').value = '30';
+    document.getElementById('rent').value = '35000';
+  } else if (currentVisa === 'jinbun') {
+    industries = jinbunSalary;
+    hint.textContent = '工签是月薪制，不是时薪。不同行业起薪差别大，IT和金融最高，教育/事务偏低';
+    indLabel.textContent = '工签职位';
+    rentHint.textContent = '工签通常自己租房：东京6-10万，大阪5-8万，地方3-5万';
+    salarySection.style.display = 'none';
+    monthlySection.style.display = 'block';
+    document.getElementById('monthlyBase').value = '250000';
+    document.getElementById('overtimeJinbun').value = '20';
+    document.getElementById('allowances').value = '20000';
+    document.getElementById('rent').value = '60000';
+  } else if (currentVisa === 'ryugaku') {
+    industries = ryugakuJobs;
+    hint.textContent = '留学打工每周≤28小时（长假≤40小时）。超过28小时违法，影响签证更新';
+    indLabel.textContent = '打工类型';
+    indHint.textContent = '';
+    rentHint.textContent = '留学生通常合租3-5万日元/月，或学校宿舍4-6万';
+    overtimeG.style.display = 'none';
+    document.getElementById('workDays').value = '20';
+    document.getElementById('workHours').value = '5';
+    document.getElementById('overtime').value = '0';
+    document.getElementById('rent').value = '40000';
+  }
+
+  // Rebuild industry dropdown
+  var sel = document.getElementById('industry');
+  sel.innerHTML = '';
+  var keys = Object.keys(industries);
+  for (var i = 0; i < keys.length; i++) {
+    var opt = document.createElement('option');
+    opt.value = keys[i];
+    opt.textContent = industries[keys[i]].label;
+    sel.appendChild(opt);
+  }
+  onIndustryChange();
+}
+
+function onIndustryChange() {
+  var indHint = document.getElementById('industryHint');
+  var data = getIndustryData();
+  if (data && data.hint) {
+    document.getElementById('industryHint').textContent = data.hint;
+  }
+  if (currentVisa === 'jinbun') {
+    // Update monthly base preset
+    var sel = document.getElementById('industry');
+    var key = sel.value;
+    var jdata = jinbunSalary[key];
+    if (jdata) {
+      document.getElementById('monthlyBase').value = jdata.base;
+      document.getElementById('industryHint').textContent = jdata.hint;
+    }
+  }
+  calculate();
+}
+
+function getIndustryData() {
+  var sel = document.getElementById('industry');
+  var key = sel.value;
+  if (currentVisa === 'ginou') return ginouPremium[key];
+  if (currentVisa === 'tokutei') return tokuteiPremium[key];
+  if (currentVisa === 'jinbun') return jinbunSalary[key];
+  if (currentVisa === 'ryugaku') return ryugakuJobs[key];
+  return null;
+}
+
+// ===== 留学工时校验 =====
+function onHoursChange() {
+  if (currentVisa === 'ryugaku') {
+    var workDays = parseInt(document.getElementById('workDays').value) || 0;
+    var workHours = parseFloat(document.getElementById('workHours').value) || 0;
+    var totalWeekly = (workDays / 4.3) * workHours; // approximate weekly hours
+    var totalMonthly = workDays * workHours;
+    var hoursHint = document.getElementById('hoursHint');
+    var maxMonthly = 112; // 28h/week × 4 weeks
+
+    if (totalMonthly > maxMonthly) {
+      hoursHint.textContent = '⚠️ 月总工时 ' + totalMonthly.toFixed(1) + 'h 超过法定上限 112h（28h/周×4周）。请减少出勤天数或每天工时';
+      hoursHint.className = 'form-hint warn';
+    } else if (totalWeekly > 28) {
+      hoursHint.textContent = '⚠️ 周均工时约 ' + totalWeekly.toFixed(1) + 'h，接近/超过28h上限。暑假/春假可放宽至40h/周';
+      hoursHint.className = 'form-hint warn';
+    } else {
+      hoursHint.textContent = '周均约 ' + totalWeekly.toFixed(1) + ' 小时（法定上限28h/周，长假40h/周）';
+      hoursHint.className = 'form-hint';
+    }
+    // Don't allow overtime for students
+    document.getElementById('overtime').value = '0';
+  }
+  calculate();
+}
+
+// ===== 核心计算 =====
+function calculate() {
+  var visaType = document.getElementById('visaType').value;
+  var baseWage = parseInt(document.getElementById('prefecture').value);
+  var prefecture = prefectureNames[document.getElementById('prefecture').value] || '';
+  var rent = parseInt(document.getElementById('rent').value) || 0;
+  var industryData = getIndustryData();
+  var premium = (industryData && industryData.premium) ? industryData.premium : 0;
+
+  var gross, overtimePayTotal = 0;
+  var workDays, workHours, overtime;
+
+  if (visaType === 'jinbun') {
+    // 工签：月薪制
+    var monthlyBase = parseInt(document.getElementById('monthlyBase').value) || 250000;
+    var otJinbun = parseInt(document.getElementById('overtimeJinbun').value) || 0;
+    var allowances = parseInt(document.getElementById('allowances').value) || 0;
+
+    // 加班费：月基本给 ÷ 月均所定劳动时间(≈173h) × 1.25
+    var hourlyBase = monthlyBase / 173;
+    overtimePayTotal = Math.round(hourlyBase * 1.25 * otJinbun);
+    gross = monthlyBase + overtimePayTotal + allowances;
+  } else {
+    // 研修生/特定技能/留学：时薪制
+    workDays = parseInt(document.getElementById('workDays').value) || 0;
+    workHours = parseFloat(document.getElementById('workHours').value) || 0;
+    overtime = parseInt(document.getElementById('overtime').value) || 0;
+
+    var actualWage = baseWage + premium;
+
+    // 留学强制无加班
+    if (visaType === 'ryugaku') {
+      overtime = 0;
+      document.getElementById('overtime').value = '0';
+    }
+
+    var regularSalary = actualWage * workHours * workDays;
+
+    // 加班费：25%加成（労働基準法第37条）
+    var overtimeRate = actualWage * 1.25;
+    var lateNightRate = actualWage * 1.5; // 深夜（22:00-5:00）额外25% = 合计1.5倍
+    var lateNightRatio = 0.3; // 假设30%加班在深夜时段
+    var lateNight = Math.round(overtime * lateNightRatio);
+    var normalOT = overtime - lateNight;
+    overtimePayTotal = Math.round(normalOT * overtimeRate + lateNight * lateNightRate);
+
+    gross = Math.round(regularSalary + overtimePayTotal);
+  }
+
+  // 社保扣除计算
+  // 健康保险：4.95%（协会健保 令和7年度）
+  // 厚生年金：9.15%（令和7年度）
+  // 雇佣保险：0.6%（一般事业）
+  // 所得税·住民税：低收入档约3-5%
+  var healthRate = 0.0495;
+  var pensionRate = 0.0915;
+  var employRate = 0.006;
+  var taxRate = gross < 250000 ? 0.025 : (gross < 400000 ? 0.035 : 0.05);
+
+  var health = Math.round(gross * healthRate);
+  var pension = Math.round(gross * pensionRate);
+  var employ = Math.round(gross * employRate);
+  var incomeTax = Math.round(gross * taxRate);
+  var totalDeductions = health + pension + employ + incomeTax;
+
+  var net = gross - totalDeductions - rent;
+
+  // 生活费估算
+  var livingBase = 50000; // 餐费+交通+通讯+日用品
+  if (visaType === 'ryugaku') livingBase = 40000; // 学生省一点
+  if (prefecture === '东京' || prefecture === '神奈川') livingBase += 15000;
+  else if (prefecture === '大阪' || prefecture === '爱知' || prefecture === '京都') livingBase += 8000;
+
+  var savings = net - livingBase;
+  // 留学生允许负数
+  var isNegative = savings < 0;
+
+  var yearlyCNY = Math.round(savings * 12 * RATE);
+  var threeYearCNY = Math.round(savings * 36 * RATE);
+
+  // ===== 显示 =====
+  var grossEl = document.getElementById('grossIncome');
+  var grossLabel = document.getElementById('grossLabel');
+  if (visaType === 'jinbun') {
+    grossLabel.textContent = '💰 税前月收入（基本给 + 加班 + 补贴）';
+    if (overtimePayTotal > 0) {
+      grossEl.textContent = '¥' + gross.toLocaleString() + '（约¥' + Math.round(gross*RATE).toLocaleString() + '元）含加班费';
+    } else {
+      grossEl.textContent = '¥' + gross.toLocaleString() + '（约¥' + Math.round(gross*RATE).toLocaleString() + '元）';
+    }
+  } else {
+    grossLabel.textContent = '💰 税前月收入（时薪 × 工时 + 加班费）';
+    grossEl.textContent = '¥' + gross.toLocaleString() + '（时薪¥' + (baseWage + premium).toLocaleString() + '）约¥' + Math.round(gross*RATE).toLocaleString() + '元';
+  }
+
+  document.getElementById('deductions').textContent = '-¥' + totalDeductions.toLocaleString();
+  document.getElementById('rentDisplay').textContent = '-¥' + rent.toLocaleString();
+  document.getElementById('netIncome').textContent = '¥' + net.toLocaleString() + '（约¥' + Math.round(net*RATE).toLocaleString() + '元）';
+
+  document.getElementById('d_health').textContent = '¥' + health.toLocaleString();
+  document.getElementById('d_pension').textContent = '¥' + pension.toLocaleString();
+  document.getElementById('d_employ').textContent = '¥' + employ.toLocaleString();
+  document.getElementById('d_tax').textContent = '¥' + incomeTax.toLocaleString();
+  document.getElementById('d_total').textContent = '¥' + totalDeductions.toLocaleString();
+
+  document.getElementById('livingCost').textContent = '约¥' + livingBase.toLocaleString();
+
+  var savingsEl = document.getElementById('savings');
+  if (isNegative) {
+    savingsEl.textContent = '¥' + savings.toLocaleString() + '（约¥' + Math.round(savings*RATE).toLocaleString() + '元）⚠️ 入不敷出';
+    savingsEl.className = 'result-value big negative';
+  } else {
+    savingsEl.textContent = '¥' + savings.toLocaleString() + '（约¥' + Math.round(savings*RATE).toLocaleString() + '元）';
+    savingsEl.className = 'result-value big green';
+  }
+
+  document.getElementById('yearlyCNY').textContent = yearlyCNY.toLocaleString() + '元';
+  if (isNegative) document.getElementById('yearlyCNY').className = 'result-value big negative';
+  else document.getElementById('yearlyCNY').className = 'result-value big';
+
+  document.getElementById('threeYearCNY').textContent = threeYearCNY.toLocaleString() + '元';
+  if (isNegative) document.getElementById('threeYearCNY').className = 'result-value big negative';
+  else document.getElementById('threeYearCNY').className = 'result-value big';
+
+  // 年金退还提示
+  var pensionNote = document.getElementById('pensionNote');
+  if (visaType !== 'ryugaku' && pension > 0) {
+    pensionNote.style.display = 'block';
+    document.getElementById('pensionRefund').textContent = Math.round(pension * 36 * RATE).toLocaleString() + '元';
+  } else {
+    pensionNote.style.display = 'none';
+  }
+
+  // 入不敷出警告（留学生专属）
+  var deficitWarn = document.getElementById('deficitWarning');
+  if (isNegative && visaType === 'ryugaku') {
+    deficitWarn.style.display = 'block';
+  } else {
+    deficitWarn.style.display = 'none';
+  }
+}
+
+function toggleDetail() {
+  var el = document.getElementById('detailTable');
+  el.classList.toggle('show');
+  var toggle = document.querySelector('.detail-toggle');
+  toggle.textContent = el.classList.contains('show') ? '▲ 收起明细' : '▼ 查看扣除明细';
+}
+
+// ===== 初始化 =====
+onVisaChange();
+</script>
+</body>
+</html>
+
